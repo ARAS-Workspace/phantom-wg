@@ -110,13 +110,13 @@ universal static archive (arm64 + x86_64) with headers in include/.
 
 | Component | Version                | Language | License      | SPDX         |
 |-----------|------------------------|----------|--------------|--------------|
-| wstunnel  | 10.5.2+Phantom.Patch.1 | Rust     | BSD 3-Clause | BSD-3-Clause |
+| wstunnel  | 10.5.2+Phantom.Patch.2 | Rust     | BSD 3-Clause | BSD-3-Clause |
 
 Copyright:   Copyright (c) 2016-2024, Erèbe - Romain Gerard
 Upstream:    https://github.com/erebe/wstunnel
 Artifact:    Libraries/WstunnelKit/libwstunnel_apple.a
-Release:     mac-v10.5.2+Phantom.Patch.1
-CI workflow: https://github.com/ARAS-Workspace/wstunnel/actions/runs/36175416088
+Release:     mac-v10.5.2+Phantom.Patch.2
+CI workflow: https://github.com/ARAS-Workspace/wstunnel/actions/runs/47749301078
 Provenance:  Libraries/WstunnelKit/SOURCE
 Attribution: Libraries/WstunnelKit/NOTICE
 License:     Libraries/WstunnelKit/LICENSE
