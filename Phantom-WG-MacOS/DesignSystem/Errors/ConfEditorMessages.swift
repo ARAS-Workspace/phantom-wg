@@ -7,6 +7,7 @@ enum ConfEditorMessages {
         .wstunnelUrl, .wstunnelSecret,
         .wstunnelLocalHost, .wstunnelLocalPort,
         .wstunnelRemoteHost, .wstunnelRemotePort,
+        .wstunnelMaskFrame, .wstunnelPingFrequency, .wstunnelHttpHeaders,
         .interfacePrivateKey, .interfaceListenPort, .interfaceAddresses,
         .interfaceDnsServers, .interfaceMTU,
         .peerPublicKey, .peerPresharedKey,
@@ -69,6 +70,9 @@ enum ConfEditorMessages {
         case .wstunnelLocalPort:        return loc.t("detail_local_port")
         case .wstunnelRemoteHost:       return loc.t("detail_remote_host")
         case .wstunnelRemotePort:       return loc.t("detail_remote_port")
+        case .wstunnelMaskFrame:        return loc.t("detail_mask_frame")
+        case .wstunnelPingFrequency:    return loc.t("detail_ping_interval")
+        case .wstunnelHttpHeaders:      return loc.t("detail_http_headers")
         }
     }
 }

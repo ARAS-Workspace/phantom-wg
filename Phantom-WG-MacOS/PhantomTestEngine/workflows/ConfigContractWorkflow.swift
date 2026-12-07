@@ -44,6 +44,12 @@
 //       encode and decode, and the written .conf. A payload written before
 //       the two keys existed decodes with neither.
 //
+//   F — Optional Wstunnel Keys Override Only When Written
+//       `Secret` and five more keys are optional under `[Wstunnel]`. An
+//       absent key leaves the text, the payload's reading and the calls
+//       wstunnel is sent as they were. The rows live in
+//       `ConfigContractWorkflow+WstunnelKeys.swift`.
+//
 // A Stop inside the terminal wait of A never reaches the step's own
 // cleanup, and reaching it under cancellation buys nothing because
 // `vault.delete(id:attempts:)` refuses to send once the task is
@@ -62,6 +68,7 @@ final class ConfigContractWorkflow: TestWorkflow {
             WorkflowStep("Comma-Only Lists In validate()", commaOnlyLists),
             WorkflowStep("Blank Wstunnel URL Dies In validate()", blankWstunnelUrl),
             WorkflowStep("Search Domains And ListenPort Survive The Payload", searchDomainsAndListenPort),
+            WorkflowStep("Optional Wstunnel Keys Override Only When Written", wstunnelOptionalKeys),
         ]
     }
 

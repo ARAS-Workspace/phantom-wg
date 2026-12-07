@@ -10,6 +10,8 @@ enum FieldValidationError: Equatable {
     case wstunnelURL(WstunnelURL.ParseError)
     case intNotParsed(raw: String)
     case intOutOfRange(value: Int, min: Int, max: Int)
+    case boolNotParsed(raw: String)
+    case headerFormat(atIndex: Int)
 }
 
 // MARK: - Draft Types
@@ -39,6 +41,9 @@ struct TunnelDraft: Equatable {
         case wstunnelLocalPort
         case wstunnelRemoteHost
         case wstunnelRemotePort
+        case wstunnelMaskFrame
+        case wstunnelPingFrequency
+        case wstunnelHttpHeaders
     }
 
     struct ValidationResult {
@@ -294,30 +299,17 @@ struct WstunnelDraft: Equatable {
     var localPort: String
     var remoteHost: String
     var remotePort: String
+    var maskFrame: String = ""
+    var pingFrequency: String = ""
+    var sniOverride: String = ""
+    var upgradeCredentials: String = ""
+    var httpHeaders: [String] = []
 
+    /// @witness ConfigContract.wstunnelOptionalKeys
     func validate() -> (WstunnelConfig?, [TunnelDraft.Field: FieldValidationError]) {
         var errors: [TunnelDraft.Field: FieldValidationError] = [:]
 
-        let parsedURL: WstunnelURL?
-        let trimmedURL = url.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmedURL.isEmpty {
-            errors[.wstunnelUrl] = .empty
-            parsedURL = nil
-        } else {
-            do {
-                parsedURL = try WstunnelURL(parsing: trimmedURL)
-            } catch {
-                if let err = error as? WstunnelURL.ParseError {
-                    errors[.wstunnelUrl] = .wstunnelURL(err)
-                }
-                parsedURL = nil
-            }
-        }
-
-        let trimmedSecret = secret.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmedSecret.isEmpty {
-            errors[.wstunnelSecret] = .empty
-        }
+        let parsedURL = parseURL(into: &errors)
 
         let trimmedLocalHost = localHost.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmedLocalHost.isEmpty {
@@ -331,24 +323,54 @@ struct WstunnelDraft: Equatable {
         let parsedLocalPort = parsePort(localPort, into: &errors, field: .wstunnelLocalPort)
         let parsedRemotePort = parsePort(remotePort, into: &errors, field: .wstunnelRemotePort)
 
+        let parsedMaskFrame = parseBool(maskFrame, into: &errors, field: .wstunnelMaskFrame)
+        let trimmedPing = pingFrequency.trimmingCharacters(in: .whitespaces)
+        let parsedPing = trimmedPing.isEmpty
+            ? nil
+            : parseInt(trimmedPing, range: 0...Int(UInt32.max), default: 0, into: &errors, field: .wstunnelPingFrequency)
+        let parsedHeaders = parseHeaders(httpHeaders, into: &errors, field: .wstunnelHttpHeaders)
+
         guard errors.isEmpty,
               let parsedURL,
               let parsedLocalPort,
-              let parsedRemotePort else {
+              let parsedRemotePort,
+              let parsedMaskFrame,
+              let parsedHeaders else {
             return (nil, errors)
         }
 
         return (
             WstunnelConfig(
                 url: parsedURL,
-                secret: trimmedSecret,
+                secret: nonEmpty(secret),
                 localHost: trimmedLocalHost,
                 localPort: parsedLocalPort,
                 remoteHost: trimmedRemoteHost,
-                remotePort: parsedRemotePort
+                remotePort: parsedRemotePort,
+                maskFrame: parsedMaskFrame,
+                pingFrequency: parsedPing.map { UInt32($0) },
+                sniOverride: nonEmpty(sniOverride),
+                upgradeCredentials: nonEmpty(upgradeCredentials),
+                httpHeaders: parsedHeaders
             ),
             [:]
         )
+    }
+
+    private func parseURL(into errors: inout [TunnelDraft.Field: FieldValidationError]) -> WstunnelURL? {
+        let trimmed = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            errors[.wstunnelUrl] = .empty
+            return nil
+        }
+        do {
+            return try WstunnelURL(parsing: trimmed)
+        } catch let err as WstunnelURL.ParseError {
+            errors[.wstunnelUrl] = .wstunnelURL(err)
+            return nil
+        } catch {
+            return nil
+        }
     }
 }
 
@@ -436,6 +458,49 @@ private func parsePort(
         return nil
     }
     return UInt16(value)
+}
+
+private func nonEmpty(_ input: String) -> String? {
+    let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+    return trimmed.isEmpty ? nil : trimmed
+}
+
+private func parseBool(
+    _ input: String,
+    into errors: inout [TunnelDraft.Field: FieldValidationError],
+    field: TunnelDraft.Field
+) -> Bool? {
+    let trimmed = input.trimmingCharacters(in: .whitespaces)
+    switch trimmed.lowercased() {
+    case "", "false":
+        return false
+    case "true":
+        return true
+    default:
+        errors[field] = .boolNotParsed(raw: trimmed)
+        return nil
+    }
+}
+
+private func parseHeaders(
+    _ lines: [String],
+    into errors: inout [TunnelDraft.Field: FieldValidationError],
+    field: TunnelDraft.Field
+) -> [WstunnelHTTPHeader]? {
+    var result: [WstunnelHTTPHeader] = []
+    for (index, line) in lines.enumerated() {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        if trimmed.isEmpty { continue }
+        guard let colon = trimmed.firstIndex(of: ":") else {
+            errors[field] = .headerFormat(atIndex: index)
+            return nil
+        }
+        result.append(WstunnelHTTPHeader(
+            name: trimmed[..<colon].trimmingCharacters(in: .whitespaces),
+            value: trimmed[trimmed.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+        ))
+    }
+    return result
 }
 
 private func splitList(_ input: String) -> [String] {

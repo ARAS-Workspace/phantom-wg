@@ -110,6 +110,65 @@ enum WstunnelBridge {
             return self
         }
 
+        @discardableResult
+        func setWebsocketMaskFrame(_ mask: Bool) throws -> Config {
+            let result = wstunnel_config_set_websocket_mask_frame(handle, mask)
+            if result != 0 { throw WstunnelError(code: result) }
+            return self
+        }
+
+        @discardableResult
+        func setWebsocketPingFrequency(_ seconds: UInt32) throws -> Config {
+            let result = wstunnel_config_set_websocket_ping_frequency(handle, seconds)
+            if result != 0 { throw WstunnelError(code: result) }
+            return self
+        }
+
+        @discardableResult
+        func setTLSSNIOverride(_ domain: String) throws -> Config {
+            let result = wstunnel_config_set_tls_sni_override(handle, domain)
+            if result != 0 { throw WstunnelError(code: result) }
+            return self
+        }
+
+        @discardableResult
+        func setHTTPUpgradeCredentials(_ credentials: String) throws -> Config {
+            let result = wstunnel_config_set_http_upgrade_credentials(handle, credentials)
+            if result != 0 { throw WstunnelError(code: result) }
+            return self
+        }
+
+        @discardableResult
+        func addHTTPHeader(name: String, value: String) throws -> Config {
+            let result = wstunnel_config_add_http_header(handle, name, value)
+            if result != 0 { throw WstunnelError(code: result) }
+            return self
+        }
+
+        func apply(_ call: WstunnelClientCall) throws {
+            switch call {
+            case .remoteURL(let url):
+                try setRemoteURL(url)
+            case .httpUpgradePathPrefix(let prefix):
+                try setHTTPUpgradePathPrefix(prefix)
+            case .tunnelUDP(let localHost, let localPort, let remoteHost, let remotePort):
+                try addTunnelUDP(
+                    localHost: localHost, localPort: localPort,
+                    remoteHost: remoteHost, remotePort: remotePort
+                )
+            case .websocketMaskFrame(let mask):
+                try setWebsocketMaskFrame(mask)
+            case .websocketPingFrequency(let seconds):
+                try setWebsocketPingFrequency(seconds)
+            case .tlsSNIOverride(let domain):
+                try setTLSSNIOverride(domain)
+            case .httpUpgradeCredentials(let credentials):
+                try setHTTPUpgradeCredentials(credentials)
+            case .httpHeader(let name, let value):
+                try addHTTPHeader(name: name, value: value)
+            }
+        }
+
         func start() throws {
             let result = wstunnel_client_start(handle)
             if result != 0 { throw WstunnelError(code: result) }

@@ -27,6 +27,12 @@ extension FieldValidationError {
 
         case .intOutOfRange(let value, let min, let max):
             return loc.t("field_err_int_out_of_range", value, min, max)
+
+        case .boolNotParsed(let raw):
+            return loc.t("field_err_bool_not_parsed", raw)
+
+        case .headerFormat(let index):
+            return loc.t("field_err_list_entry", index + 1, loc.t("field_err_header_format"))
         }
     }
 
