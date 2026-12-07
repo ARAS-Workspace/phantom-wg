@@ -4,14 +4,31 @@
 
 ### 🇺🇸
 
-#### Fixed in this version
+#### New in this version
 
-- When the app stayed open in the menu bar for hours, it kept re-reading the VPN
-  configurations in the background. The work that built up could stall the
-  window for seconds when it was opened. This loop is fixed.
-- When the window is closed, the app now does no background work. Opening the
-  window from the menu bar sets it up again. Tunnels and Split-Tunneling keep
-  running in the system extensions.
+- The `[Wstunnel]` section takes optional keys. They are for setups where the
+  wstunnel server sits behind a reverse proxy. The proxy can expect masked
+  frames, credentials, a particular header or another SNI name (#4).
+
+  | Key                      | Value                              | When it is written                                        |
+  |--------------------------|------------------------------------|-----------------------------------------------------------|
+  | `Secret`                 | Text, optional from this version   | The path prefix becomes that value, without it `v1` stays |
+  | `WebSocketMaskFrame`     | `true` or `false`                  | With `true`, frames are sent masked                       |
+  | `WebSocketPingFrequency` | Seconds                            | Pings are sent at that interval, `0` turns them off       |
+  | `TlsSniOverride`         | Text                               | That name is sent in the TLS handshake                    |
+  | `HttpUpgradeCredentials` | `user:password`                    | The upgrade request carries `Authorization: Basic`        |
+  | `HttpHeader`             | `Name: Value`, the line can repeat | Each line adds a header to the upgrade request            |
+
+  A key that is not written keeps the behaviour of earlier versions. Existing
+  configurations work as they are. The app reads the form of a value, does not
+  check its content and passes it to wstunnel as written. A configuration that
+  carries one of the new keys, or leaves `Secret` out, cannot be imported into
+  2.2.1 or earlier.
+- When the server refuses the tunnel, for example on a wrong `Secret`, the
+  client waits before it tries again. The wait starts at 1 second, doubles after
+  each refusal and stops at 30 seconds. Earlier versions tried again at once.
+- A TLS handshake that fails is now written to the tunnel's logs.
+- The wstunnel library is [`10.5.2+Phantom.Patch.2`](https://github.com/ARAS-Workspace/wstunnel/releases/tag/mac-v10.5.2%2BPhantom.Patch.2).
 
 #### ⚠️ Upgrading from 2.1.2 or earlier
 
@@ -65,15 +82,32 @@ connection.
 
 ### 🇹🇷
 
-#### Bu sürümdeki düzeltmeler
+#### Bu sürümdeki yenilikler
 
-- Uygulama menü çubuğunda saatlerce açık kaldığında arka planda VPN
-  yapılandırmalarını sürekli yeniden okuyordu. Biriken bu iş, pencere
-  açıldığında arayüzün saniyelerce takılmasına yol açabiliyordu. Bu döngü
-  giderildi.
-- Pencere kapatıldığında uygulama artık arka planda iş yapmıyor. Pencere menü
-  çubuğundan yeniden açıldığında baştan kuruluyor. Tüneller ve Split-Tunneling
-  sistem uzantılarında çalışmaya devam ediyor.
+- `[Wstunnel]` bölümü isteğe bağlı anahtarlar alıyor. Bu anahtarlar, wstunnel
+  sunucusunun önünde bir ters vekil (reverse proxy) duran kurulumlar içindir.
+  Vekil maskeli çerçeve, kimlik bilgisi, belirli bir başlık ya da başka bir SNI
+  adı bekleyebilir (#4).
+
+  | Anahtar                  | Değer                                    | Yazılınca                                                       |
+  |--------------------------|------------------------------------------|-----------------------------------------------------------------|
+  | `Secret`                 | Metin, bu sürümden itibaren isteğe bağlı | Yol öneki (path prefix) o değer olur, yazılmazsa `v1` kalır     |
+  | `WebSocketMaskFrame`     | `true` ya da `false`                     | `true` ise çerçeveler maskeli gider                             |
+  | `WebSocketPingFrequency` | Saniye                                   | Ping o aralıkla gider, `0` ping'i kapatır                       |
+  | `TlsSniOverride`         | Metin                                    | TLS el sıkışmasında o ad gider                                  |
+  | `HttpUpgradeCredentials` | `kullanıcı:parola`                       | Yükseltme isteği (upgrade request) `Authorization: Basic` taşır |
+  | `HttpHeader`             | `Ad: Değer`, satır tekrarlanabilir       | Her satır yükseltme isteğine bir başlık ekler                   |
+
+  Yazılmayan anahtar önceki sürümlerin davranışını korur. Var olan
+  yapılandırmalar olduğu gibi çalışır. Uygulama değerin biçimine bakar,
+  içeriğini denetlemez ve wstunnel'e olduğu gibi verir. Yeni anahtarlardan
+  birini taşıyan ya da `Secret` yazılmamış bir yapılandırma 2.2.1 ve önceki
+  sürümlerde içe aktarılamaz.
+- Sunucu tüneli reddettiğinde, örneğin `Secret` yanlışsa, istemci yeniden
+  denemeden önce bekler. Bekleme 1 saniyeyle başlar, her retten sonra ikiye
+  katlanır ve 30 saniyede durur. Önceki sürümler beklemeden yeniden deniyordu.
+- Başarısız olan TLS el sıkışması artık tünelin günlüklerine yazılıyor.
+- wstunnel kütüphanesi [`10.5.2+Phantom.Patch.2`](https://github.com/ARAS-Workspace/wstunnel/releases/tag/mac-v10.5.2%2BPhantom.Patch.2).
 
 #### ⚠️ 2.1.2 ve öncesinden yükseltme
 
