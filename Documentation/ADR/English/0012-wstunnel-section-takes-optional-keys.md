@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed — 2026-12-07
+Accepted — 2026-12-07
 
 This record captures a new decision. It does not narrow an accepted record.
 

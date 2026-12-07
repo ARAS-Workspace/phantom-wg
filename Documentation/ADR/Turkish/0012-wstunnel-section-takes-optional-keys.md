@@ -2,7 +2,7 @@
 
 ## Durum
 
-Önerildi — 2026-12-07
+Kabul Edildi — 2026-12-07
 
 Bu kayıt yeni bir karar kaydeder. Kabul edilmiş bir kaydı daraltmaz.
 
