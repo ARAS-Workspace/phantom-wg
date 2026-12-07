@@ -28,14 +28,9 @@ enum WstunnelLifecycle {
 
         do {
             let wsConfig = WstunnelBridge.Config()
-            try wsConfig.setRemoteURL(config.url.textual)
-            try wsConfig.setHTTPUpgradePathPrefix(config.secret)
-            try wsConfig.addTunnelUDP(
-                localHost: config.localHost,
-                localPort: config.localPort,
-                remoteHost: config.remoteHost,
-                remotePort: config.remotePort
-            )
+            for call in config.clientCalls {
+                try wsConfig.apply(call)
+            }
             try wsConfig.start()
             isStarted = true
             TunnelLogger.log(.wstunnel, "Wstunnel started (running: \(WstunnelBridge.isRunning))")

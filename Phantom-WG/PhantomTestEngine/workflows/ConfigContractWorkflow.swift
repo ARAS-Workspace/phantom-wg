@@ -8,8 +8,9 @@
 // B also runs `validate()` on two drafts the parser refuses, built or
 // edited by hand, and C also encodes and decodes the payload and reads
 // back the `.conf` text a configuration writes. D derives public keys
-// and secret fingerprints from fixed keys and secrets. A check in A, B
-// or C names its row, so a red line says which rule regressed.
+// and secret fingerprints from fixed keys and secrets. E reads the
+// optional `[Wstunnel]` keys the same way A does. A check in A, B, C or E
+// names its row, so a red line says which rule regressed.
 //
 // Scenarios:
 //
@@ -40,6 +41,12 @@
 //       computed outside this app (Python's `hmac`, 2026-11-18) for a fixed
 //       key and secret; another secret or key gives another fingerprint,
 //       an empty secret gives none, and none carries the secret's text.
+//
+//   E — Optional Wstunnel Keys Override Only When Written
+//       W1-W27: `Secret` and five more keys are optional under
+//       `[Wstunnel]`. An absent key leaves the text, the payload's reading
+//       and the calls wstunnel is sent as they were. The rows live in
+//       `ConfigContractWorkflow+WstunnelKeys.swift`.
 
 #if DEBUG
 import Foundation
@@ -52,7 +59,8 @@ final class ConfigContractWorkflow: TestWorkflow {
             WorkflowStep("The .conf Reading Follows WireGuardKit (ADR-0011)", confReading),
             WorkflowStep("Leak Guards And Belts Refuse What They Must", leakGuardsAndBelts),
             WorkflowStep("Search Domains And ListenPort Survive The Payload", searchDomainsAndListenPort),
-            WorkflowStep("Secretless Detail: Public Key And Secret Fingerprint", secretlessDetail)
+            WorkflowStep("Secretless Detail: Public Key And Secret Fingerprint", secretlessDetail),
+            WorkflowStep("Optional Wstunnel Keys Override Only When Written", wstunnelOptionalKeys)
         ]
     }
 

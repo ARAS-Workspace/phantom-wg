@@ -14,6 +14,8 @@ enum FieldValidationError: Equatable {
     case wstunnelURL(WstunnelURL.ParseError)
     case intNotParsed(raw: String)
     case intOutOfRange(value: Int, min: Int, max: Int)
+    case boolNotParsed(raw: String)
+    case headerFormat(atIndex: Int)
 }
 
 // MARK: - Draft Types
@@ -49,6 +51,9 @@ struct TunnelDraft: Equatable {
         case wstunnelLocalPort
         case wstunnelRemoteHost
         case wstunnelRemotePort
+        case wstunnelMaskFrame
+        case wstunnelPingFrequency
+        case wstunnelHttpHeaders
     }
 
     struct ValidationResult {
@@ -366,103 +371,6 @@ struct PeerDraft: Equatable {
     }
 }
 
-// MARK: - WstunnelDraft
-
-struct WstunnelDraft: Equatable {
-    var url: String
-    var secret: String
-    var localHost: String
-    var localPort: String
-    var remoteHost: String
-    var remotePort: String
-
-    init(
-        url: String,
-        secret: String,
-        localHost: String,
-        localPort: String,
-        remoteHost: String,
-        remotePort: String
-    ) {
-        self.url = url
-        self.secret = secret
-        self.localHost = localHost
-        self.localPort = localPort
-        self.remoteHost = remoteHost
-        self.remotePort = remotePort
-    }
-
-    init(from config: WstunnelConfig) {
-        self.url = config.url.textual
-        self.secret = config.secret
-        self.localHost = config.localHost
-        self.localPort = String(config.localPort)
-        self.remoteHost = config.remoteHost
-        self.remotePort = String(config.remotePort)
-    }
-
-    func validate() -> (WstunnelConfig?, [TunnelDraft.Field: FieldValidationError]) {
-        var errors: [TunnelDraft.Field: FieldValidationError] = [:]
-
-        // URL
-        let parsedURL: WstunnelURL?
-        let trimmedURL = url.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmedURL.isEmpty {
-            errors[.wstunnelUrl] = .empty
-            parsedURL = nil
-        } else {
-            do {
-                parsedURL = try WstunnelURL(parsing: trimmedURL)
-            } catch {
-                if let err = error as? WstunnelURL.ParseError {
-                    errors[.wstunnelUrl] = .wstunnelURL(err)
-                }
-                parsedURL = nil
-            }
-        }
-
-        // Secret
-        let trimmedSecret = secret.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmedSecret.isEmpty {
-            errors[.wstunnelSecret] = .empty
-        }
-
-        // Hosts (simple non-empty checks — IP parsing is flexible here
-        // because wstunnel accepts both IPs and hostnames for forwarding).
-        let trimmedLocalHost = localHost.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmedLocalHost.isEmpty {
-            errors[.wstunnelLocalHost] = .empty
-        }
-        let trimmedRemoteHost = remoteHost.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmedRemoteHost.isEmpty {
-            errors[.wstunnelRemoteHost] = .empty
-        }
-
-        // Ports
-        let parsedLocalPort = parsePort(localPort, into: &errors, field: .wstunnelLocalPort)
-        let parsedRemotePort = parsePort(remotePort, into: &errors, field: .wstunnelRemotePort)
-
-        guard errors.isEmpty,
-              let parsedURL,
-              let parsedLocalPort,
-              let parsedRemotePort else {
-            return (nil, errors)
-        }
-
-        return (
-            WstunnelConfig(
-                url: parsedURL,
-                secret: trimmedSecret,
-                localHost: trimmedLocalHost,
-                localPort: parsedLocalPort,
-                remoteHost: trimmedRemoteHost,
-                remotePort: parsedRemotePort
-            ),
-            [:]
-        )
-    }
-}
-
 // MARK: - Shared List / Numeric Parsers
 
 private func parseAddresses(
@@ -511,7 +419,7 @@ private func splitDNS(_ input: String) -> (servers: [IPAddressEntry], search: [S
     return (servers, search)
 }
 
-private func parseInt(
+func parseInt(
     _ input: String,
     range: ClosedRange<Int>,
     default defaultValue: Int,
@@ -529,27 +437,6 @@ private func parseInt(
         return nil
     }
     return value
-}
-
-private func parsePort(
-    _ input: String,
-    into errors: inout [TunnelDraft.Field: FieldValidationError],
-    field: TunnelDraft.Field
-) -> UInt16? {
-    let trimmed = input.trimmingCharacters(in: .whitespaces)
-    if trimmed.isEmpty {
-        errors[field] = .empty
-        return nil
-    }
-    guard let value = Int(trimmed) else {
-        errors[field] = .intNotParsed(raw: trimmed)
-        return nil
-    }
-    guard value > 0, value <= 65535 else {
-        errors[field] = .intOutOfRange(value: value, min: 1, max: 65535)
-        return nil
-    }
-    return UInt16(value)
 }
 
 private func splitList(_ input: String) -> [String] {

@@ -102,6 +102,11 @@ enum AXID {
             static let localPort  = "tunnel-detail.wstunnel.local-port"
             static let remoteHost = "tunnel-detail.wstunnel.remote-host"
             static let remotePort = "tunnel-detail.wstunnel.remote-port"
+            static let maskFrame  = "tunnel-detail.wstunnel.mask-frame"
+            static let pingInterval = "tunnel-detail.wstunnel.ping-interval"
+            static let sniName    = "tunnel-detail.wstunnel.sni-name"
+            static let credentialsFingerprint = "tunnel-detail.wstunnel.credentials-fingerprint"
+            static let httpHeaders = "tunnel-detail.wstunnel.http-headers"
         }
 
         enum Interface {

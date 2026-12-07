@@ -56,8 +56,19 @@ enum ConfParser {
     private static let sectionKeys: [String: Set<String>] = [
         "interface": ["privatekey", "listenport", "address", "dns", "mtu"],
         "peer": ["publickey", "presharedkey", "allowedips", "endpoint", "persistentkeepalive"],
-        "wstunnel": ["url", "secret", "tunnel"]
+        "wstunnel": [
+            "url", "secret", "tunnel",
+            "websocketmaskframe", "websocketpingfrequency", "tlssnioverride",
+            "httpupgradecredentials", "httpheader"
+        ]
     ]
+
+    private static let multiEntryKeys: Set<String> = ["address", "allowedips", "dns"]
+
+    /// A repeated `HttpHeader` stays one line per header. A value cannot
+    /// carry a line break, so the break separates them without loss.
+    private static let lineListKeys: Set<String> = ["httpheader"]
+    private static let lineListSeparator = "\n"
 
     // MARK: - Entry Point
 
@@ -96,12 +107,12 @@ enum ConfParser {
     // MARK: - Section Splitting
 
     /// Collects key/value pairs per `[Section]`. Multi-entry keys
-    /// (Address, AllowedIPs, DNS) are merged with comma separators.
+    /// (Address, AllowedIPs, DNS) are merged with comma separators, and
+    /// repeated `HttpHeader` lines are kept apart.
     private static func splitSections(_ input: String) throws -> [String: [String: String]] {
         let lines = input.components(separatedBy: .newlines)
         var result: [String: [String: String]] = [:]
         var currentSection: String?
-        let multiEntryKeys: Set<String> = ["address", "allowedips", "dns"]
 
         for line in lines {
             let whole = line.trimmingCharacters(in: .whitespaces)
@@ -153,10 +164,10 @@ enum ConfParser {
                 throw ParseError.unknownKey(section: section.capitalized, key: keyWithCase)
             }
             if let existing = result[section]?[key] {
-                guard multiEntryKeys.contains(key) else {
+                guard let joined = joined(existing, with: value, key: key) else {
                     throw ParseError.duplicateKey(section: section.capitalized, key: keyWithCase)
                 }
-                result[section]?[key] = existing + ", " + value
+                result[section]?[key] = joined
             } else {
                 result[section]?[key] = value
             }
@@ -167,12 +178,18 @@ enum ConfParser {
 
     // MARK: - Wstunnel
 
+    private static func joined(_ existing: String, with value: String, key: String) -> String? {
+        if multiEntryKeys.contains(key) { return existing + ", " + value }
+        if lineListKeys.contains(key) { return existing + lineListSeparator + value }
+        return nil
+    }
+
+    /// `Url` and `Tunnel` are required. `Secret` and the keys after it
+    /// are optional and reach the draft as written.
+    /// @witness ConfigContract.wstunnelOptionalKeys
     private static func parseWstunnel(_ attrs: [String: String]) throws -> WstunnelDraft {
         guard let url = attrs["url"], !url.isEmpty else {
             throw ParseError.missingKey(section: "Wstunnel", key: "Url")
-        }
-        guard let secret = attrs["secret"], !secret.isEmpty else {
-            throw ParseError.missingKey(section: "Wstunnel", key: "Secret")
         }
         guard let tunnel = attrs["tunnel"], !tunnel.isEmpty else {
             throw ParseError.missingKey(section: "Wstunnel", key: "Tunnel")
@@ -189,11 +206,16 @@ enum ConfParser {
 
         return WstunnelDraft(
             url: url,
-            secret: secret,
+            secret: attrs["secret"] ?? "",
             localHost: parts[0],
             localPort: parts[1],
             remoteHost: parts[2],
-            remotePort: parts[3]
+            remotePort: parts[3],
+            maskFrame: attrs["websocketmaskframe"] ?? "",
+            pingFrequency: attrs["websocketpingfrequency"] ?? "",
+            sniOverride: attrs["tlssnioverride"] ?? "",
+            upgradeCredentials: attrs["httpupgradecredentials"] ?? "",
+            httpHeaders: attrs["httpheader"]?.components(separatedBy: lineListSeparator) ?? []
         )
     }
 
