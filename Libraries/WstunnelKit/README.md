@@ -2,7 +2,7 @@
 
 Pre-built XCFramework for [wstunnel](https://github.com/ARAS-Workspace/wstunnel) (iOS arm64 + arm64 simulator).
 
-**Source**: Built from the `apple` branch via the [Release iOS workflow](https://github.com/ARAS-Workspace/wstunnel/actions/runs/36175429677), published as [ios-v10.5.2+Phantom.Patch.1](https://github.com/ARAS-Workspace/wstunnel/releases/tag/ios-v10.5.2%2BPhantom.Patch.1). The same details are recorded in `SOURCE`; the licence and the attribution it carries are in `LICENSE` and `NOTICE`.
+**Source**: Built from the `apple` branch via the [Release iOS workflow](https://github.com/ARAS-Workspace/wstunnel/actions/runs/47749316275), published as [ios-v10.5.2+Phantom.Patch.2](https://github.com/ARAS-Workspace/wstunnel/releases/tag/ios-v10.5.2%2BPhantom.Patch.2). The same details are recorded in `SOURCE`; the licence and the attribution it carries are in `LICENSE` and `NOTICE`.
 
 ### Verify checksum
 

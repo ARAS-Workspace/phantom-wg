@@ -110,13 +110,13 @@ an XCFramework carrying ios-arm64 and ios-arm64-simulator slices.
 
 | Component | Version                | Language | License      | SPDX         |
 |-----------|------------------------|----------|--------------|--------------|
-| wstunnel  | 10.5.2+Phantom.Patch.1 | Rust     | BSD 3-Clause | BSD-3-Clause |
+| wstunnel  | 10.5.2+Phantom.Patch.2 | Rust     | BSD 3-Clause | BSD-3-Clause |
 
 Copyright:   Copyright (c) 2016-2024, Erèbe - Romain Gerard
 Upstream:    https://github.com/erebe/wstunnel
 Artifact:    Libraries/WstunnelKit/WstunnelKit.xcframework
-Release:     ios-v10.5.2+Phantom.Patch.1
-CI workflow: https://github.com/ARAS-Workspace/wstunnel/actions/runs/36175429677
+Release:     ios-v10.5.2+Phantom.Patch.2
+CI workflow: https://github.com/ARAS-Workspace/wstunnel/actions/runs/47749316275
 Provenance:  Libraries/WstunnelKit/SOURCE
 Attribution: Libraries/WstunnelKit/NOTICE
 License:     Libraries/WstunnelKit/LICENSE
